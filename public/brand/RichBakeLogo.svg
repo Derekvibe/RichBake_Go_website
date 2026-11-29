@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360">
+  <rect width="1200" height="360" rx="72" fill="#FFF9F1"/>
+  <g transform="translate(32 32)">
+    <circle cx="148" cy="148" r="148" fill="#C66A2B"/>
+    <circle cx="148" cy="148" r="98" fill="#FFF9F1"/>
+    <path d="M148 76c-38 50-58 93-58 130 0 57 26 101 58 135 32-34 58-78 58-135 0-37-20-80-58-130z" fill="#C66A2B"/>
+  </g>
+  <text x="350" y="218" fill="#1F2937" font-family="Arial, sans-serif" font-size="132" font-weight="800">RichBake</text>
+  <text x="354" y="292" fill="#C66A2B" font-family="Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="18">GO</text>
+</svg>
