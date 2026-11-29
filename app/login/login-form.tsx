@@ -2,17 +2,25 @@
 
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Field } from "@/components/common/fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { errorMessage, sessionRequest } from "@/lib/api/client";
+import { ApiError, errorMessage, sessionRequest } from "@/lib/api/client";
 
 const REASONS: Record<string, string> = {
   expired: "Your session has ended. Please sign in again.",
   inactive: "This account has been deactivated.",
   signedOut: "You have signed out.",
 };
+
+/** The API allows 5 sign-in attempts per 15 minutes; used if it does not say when to retry. */
+const DEFAULT_LOCKOUT_SECONDS = 15 * 60;
+
+function formatCountdown(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+}
 
 /** Only same-site relative paths are allowed as a post-login destination. */
 function safeNext(value: string | null) {
@@ -26,10 +34,29 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [lockedUntil, setLockedUntil] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
   const notice = REASONS[params.get("reason") ?? ""];
+  const secondsLeft = lockedUntil ? Math.max(0, Math.ceil((lockedUntil - now) / 1000)) : 0;
+  const locked = secondsLeft > 0;
+
+  // Tick once a second while sign-in is rate limited, then unlock the form.
+  useEffect(() => {
+    if (!lockedUntil) return;
+    const timer = setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= lockedUntil) {
+        setLockedUntil(null);
+        setError("");
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lockedUntil]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (locked) return;
     if (!phone.trim() || !password) {
       setError("Enter your phone number and password.");
       return;
@@ -46,7 +73,14 @@ export function LoginForm() {
         user.mustChangePassword ? "/change-password" : safeNext(params.get("next"))
       );
     } catch (caught) {
-      setError(errorMessage(caught));
+      if (caught instanceof ApiError && caught.code === "RATE_LIMITED") {
+        const current = Date.now();
+        setNow(current);
+        setLockedUntil(current + (caught.retryAfter ?? DEFAULT_LOCKOUT_SECONDS) * 1000);
+        setError("Too many sign-in attempts.");
+      } else {
+        setError(errorMessage(caught));
+      }
       setPassword("");
       setPending(false);
     }
@@ -65,6 +99,13 @@ export function LoginForm() {
           className="rounded-lg border border-destructive/20 bg-destructive-soft px-3 py-2 text-sm text-destructive"
         >
           {error}
+          {locked ? (
+            <>
+              {" "}
+              For your security, sign-in is paused. You can try again in{" "}
+              <strong className="tabular-nums">{formatCountdown(secondsLeft)}</strong>.
+            </>
+          ) : null}
         </p>
       ) : null}
       <Field label="Phone number">
@@ -105,9 +146,13 @@ export function LoginForm() {
           </div>
         )}
       </Field>
-      <Button type="submit" size="lg" className="h-11 font-semibold" disabled={pending}>
+      <Button type="submit" size="lg" className="h-11 font-semibold" disabled={pending || locked}>
         {pending ? <Loader2 className="animate-spin" /> : null}
-        Sign in
+        {locked ? (
+          <span className="tabular-nums">Try again in {formatCountdown(secondsLeft)}</span>
+        ) : (
+          "Sign in"
+        )}
       </Button>
       <p className="text-center text-xs text-muted-foreground">
         Sales reps sign in on the RichBake Go mobile app.

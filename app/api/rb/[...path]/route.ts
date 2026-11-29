@@ -1,5 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ACCESS_COOKIE, backendUrl, errorBody, isTrustedMutation } from "@/lib/server/session";
+import {
+  ACCESS_COOKIE,
+  callBackend,
+  errorBody,
+  isTrustedMutation,
+  retryAfterSeconds,
+  unexpectedResponse,
+} from "@/lib/server/session";
 
 /**
  * Forwards portal requests to the RichBake API with the session's access token. It adds no
@@ -75,30 +82,26 @@ async function forward(request: NextRequest, context: Context) {
     if (contentType) headers["Content-Type"] = contentType;
   }
 
-  let upstream: Response;
-  try {
-    upstream = await fetch(`${backendUrl()}/${path}${request.nextUrl.search}`, {
-      method,
-      headers,
-      body: body && body.byteLength ? body : undefined,
-      cache: "no-store",
-      signal: AbortSignal.timeout(30_000),
-    });
-  } catch {
-    return NextResponse.json(
-      errorBody(
-        "BACKEND_UNAVAILABLE",
-        "The RichBake server could not be reached. Try again shortly."
-      ),
-      { status: 502 }
-    );
+  const call = await callBackend(`/${path}${request.nextUrl.search}`, {
+    method,
+    headers,
+    body: body && body.byteLength ? body : undefined,
+    timeoutMs: 30_000,
+  });
+  if (!call.ok) return NextResponse.json(call.result.body, { status: call.result.status });
+  const upstream = call.response;
+  const type = upstream.headers.get("content-type") ?? "";
+  if (!type.includes("application/json")) {
+    const failure = unexpectedResponse(upstream.status);
+    return NextResponse.json(failure.body, { status: failure.status });
   }
-  const text = await upstream.text();
-  return new NextResponse(text, {
+  const retryAfter = upstream.status === 429 ? retryAfterSeconds(upstream) : undefined;
+  return new NextResponse(await upstream.text(), {
     status: upstream.status,
     headers: {
-      "Content-Type": upstream.headers.get("content-type") ?? "application/json",
+      "Content-Type": type,
       "Cache-Control": "no-store",
+      ...(retryAfter ? { "Retry-After": String(retryAfter) } : {}),
     },
   });
 }

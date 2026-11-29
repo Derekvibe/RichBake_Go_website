@@ -14,10 +14,39 @@ export const SESSION_HINT_COOKIE = "rb_session";
 const ACCESS_MAX_AGE = 15 * 60;
 const REFRESH_MAX_AGE = 30 * 24 * 60 * 60;
 
+export type BackendConfig = { ok: true; url: string } | { ok: false; problem: string };
+
+/**
+ * Reads RICHBAKE_API_URL. Copy-paste artefacts (spaces, surrounding quotes, trailing slashes) are
+ * tolerated; anything else is reported precisely so a misconfigured deployment is easy to fix.
+ */
+export function backendConfig(): BackendConfig {
+  const raw = process.env.RICHBAKE_API_URL;
+  if (!raw || !raw.trim()) return { ok: false, problem: "RICHBAKE_API_URL is not set" };
+  const value = raw
+    .trim()
+    .replace(/^["']+|["']+$/g, "")
+    .trim()
+    .replace(/\/+$/, "");
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return { ok: false, problem: "RICHBAKE_API_URL is not a valid URL" };
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    return { ok: false, problem: "RICHBAKE_API_URL must start with https://" };
+  }
+  if (!url.pathname.endsWith("/api/v1")) {
+    return { ok: false, problem: "RICHBAKE_API_URL must end with /api/v1" };
+  }
+  return { ok: true, url: value };
+}
+
 export function backendUrl(): string {
-  const value = process.env.RICHBAKE_API_URL;
-  if (!value) throw new Error("RICHBAKE_API_URL is not configured");
-  return value.replace(/\/+$/, "");
+  const config = backendConfig();
+  if (!config.ok) throw new Error(config.problem);
+  return config.url;
 }
 
 function secureCookies() {
@@ -46,45 +75,113 @@ export function clearSessionCookies(response: NextResponse) {
   response.cookies.set(SESSION_HINT_COOKIE, "", { path: "/", maxAge: 0 });
 }
 
+export type BackendError = {
+  code: string;
+  message: string;
+  details?: unknown;
+  retryAfter?: number;
+};
 export type BackendResult = { status: number; body: BackendEnvelope };
 export type BackendEnvelope = {
   success: boolean;
   data: any; // eslint-disable-line @typescript-eslint/no-explicit-any -- shape depends on the endpoint
   meta?: unknown;
-  error: { code: string; message: string; details?: unknown } | null;
+  error: BackendError | null;
 };
 
-const UNREACHABLE: BackendEnvelope = {
-  success: false,
-  data: null,
-  error: {
-    code: "BACKEND_UNAVAILABLE",
-    message: "The RichBake server could not be reached. Try again shortly.",
-  },
-};
+/** Seconds until a rate limit resets, from the API's standard rate-limit headers. */
+export function retryAfterSeconds(response: Response) {
+  for (const header of ["retry-after", "ratelimit-reset"]) {
+    const seconds = Number(response.headers.get(header));
+    if (Number.isFinite(seconds) && seconds > 0) return Math.ceil(seconds);
+  }
+  return undefined;
+}
+
+/**
+ * Calls the RichBake API. Failures that never reach the API (bad configuration, DNS, refused
+ * connection, timeout) are logged with their real cause, visible in the hosting provider's logs.
+ */
+export async function callBackend(
+  pathAndQuery: string,
+  init: RequestInit & { timeoutMs?: number }
+): Promise<{ ok: true; response: Response } | { ok: false; result: BackendResult }> {
+  const config = backendConfig();
+  if (!config.ok) {
+    console.error(`[richbake-admin] ${config.problem}`);
+    return {
+      ok: false,
+      result: {
+        status: 500,
+        body: errorBody(
+          "PORTAL_MISCONFIGURED",
+          `The portal is not set up correctly: ${config.problem}. Fix it in the hosting settings (Environment Variables) and redeploy.`
+        ),
+      },
+    };
+  }
+  const target = `${config.url}${pathAndQuery}`;
+  try {
+    const response = await fetch(target, {
+      ...init,
+      cache: "no-store",
+      signal: AbortSignal.timeout(init.timeoutMs ?? 20_000),
+    });
+    return { ok: true, response };
+  } catch (error) {
+    const err = error as Error & { cause?: { code?: string; message?: string } };
+    const timedOut = err.name === "TimeoutError" || err.name === "AbortError";
+    console.error(
+      `[richbake-admin] ${init.method ?? "GET"} ${new URL(target).host}${new URL(target).pathname} failed: ${err.name}: ${err.message}${err.cause ? ` (cause: ${err.cause.code ?? ""} ${err.cause.message ?? ""})` : ""}`
+    );
+    return {
+      ok: false,
+      result: {
+        status: timedOut ? 504 : 502,
+        body: errorBody(
+          "BACKEND_UNAVAILABLE",
+          timedOut
+            ? "The RichBake server took too long to respond. Try again shortly."
+            : "The RichBake server could not be reached. Try again shortly."
+        ),
+      },
+    };
+  }
+}
+
+/** Builds the error for an API answer that is not a RichBake JSON envelope. */
+export function unexpectedResponse(status: number): BackendResult {
+  console.error(`[richbake-admin] API answered HTTP ${status} without a JSON body`);
+  return {
+    status: 502,
+    body: errorBody(
+      "BACKEND_BAD_RESPONSE",
+      `The RichBake server gave an unexpected answer (HTTP ${status}). Check that RICHBAKE_API_URL points to the API and ends with /api/v1.`
+    ),
+  };
+}
 
 /** JSON request to the RichBake API from the portal server. */
 export async function backendJson(
   path: string,
   init: { method: string; token?: string; body?: unknown }
 ): Promise<BackendResult> {
-  try {
-    const response = await fetch(`${backendUrl()}${path}`, {
-      method: init.method,
-      headers: {
-        Accept: "application/json",
-        ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
-        ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
-      },
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-      cache: "no-store",
-      signal: AbortSignal.timeout(20_000),
-    });
-    const body = (await response.json().catch(() => null)) as BackendEnvelope | null;
-    return { status: response.status, body: body ?? UNREACHABLE };
-  } catch {
-    return { status: 502, body: UNREACHABLE };
+  const call = await callBackend(path, {
+    method: init.method,
+    headers: {
+      Accept: "application/json",
+      ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
+    },
+    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+  });
+  if (!call.ok) return call.result;
+  const body = (await call.response.json().catch(() => null)) as BackendEnvelope | null;
+  if (!body || typeof body.success !== "boolean") return unexpectedResponse(call.response.status);
+  if (call.response.status === 429 && body.error) {
+    body.error.retryAfter = retryAfterSeconds(call.response);
   }
+  return { status: call.response.status, body };
 }
 
 /**

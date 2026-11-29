@@ -5,18 +5,18 @@ reads and writes the same data through the RichBake API (`backend/`). It has no 
 
 ## What it does
 
-| Area | Capabilities |
-| --- | --- |
-| Dashboard | Today's revenue, orders, cancellations and active reps; 7-day revenue; top reps and products today; stock alerts; recent cancellations. Refreshes every minute. |
-| Sales reps | List, search, filter by status and area, export. Create (temporary password shown once), edit, reset password, deactivate/reactivate, delete (only reps with no records). Rep page: sales by period, stock held, orders, customers, receipt books, best selling times. |
-| Orders | All orders with search, status, rep and date filters, CSV export. Order page with items, rep note, printable receipt and admin cancellation. Cancellations tab. |
-| Customers | Read-only (reps create and own customers). Search, filter by rep, sort, export; customer page with order history and usual buying time. |
-| Products | Catalogue with pictures; create, edit, stop/resume selling. |
-| Inventory | Warehouse levels, low stock (warehouse and reps), full movement history with filters and export; restock, issue, return and adjust (several products at once). |
-| Receipt books | Assign paper number ranges to reps, track usage, void. |
-| Reports | Any period or custom range, grouping, area filter; revenue trend, revenue by product, rep leaderboard (revenue/orders/units), best customers; CSV export. |
-| Activity | Latest stock movements and cancellations with who did them. |
-| Notifications | The admin inbox (shared with the app), mark read, alert preferences. |
+| Area          | Capabilities                                                                                                                                                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard     | Today's revenue, orders, cancellations and active reps; 7-day revenue; top reps and products today; stock alerts; recent cancellations. Refreshes every minute.                                                                                                        |
+| Sales reps    | List, search, filter by status and area, export. Create (temporary password shown once), edit, reset password, deactivate/reactivate, delete (only reps with no records). Rep page: sales by period, stock held, orders, customers, receipt books, best selling times. |
+| Orders        | All orders with search, status, rep and date filters, CSV export. Order page with items, rep note, printable receipt and admin cancellation. Cancellations tab.                                                                                                        |
+| Customers     | Read-only (reps create and own customers). Search, filter by rep, sort, export; customer page with order history and usual buying time.                                                                                                                                |
+| Products      | Catalogue with pictures; create, edit, stop/resume selling.                                                                                                                                                                                                            |
+| Inventory     | Warehouse levels, low stock (warehouse and reps), full movement history with filters and export; restock, issue, return and adjust (several products at once).                                                                                                         |
+| Receipt books | Assign paper number ranges to reps, track usage, void.                                                                                                                                                                                                                 |
+| Reports       | Any period or custom range, grouping, area filter; revenue trend, revenue by product, rep leaderboard (revenue/orders/units), best customers; CSV export.                                                                                                              |
+| Activity      | Latest stock movements and cancellations with who did them.                                                                                                                                                                                                            |
+| Notifications | The admin inbox (shared with the app), mark read, alert preferences.                                                                                                                                                                                                   |
 
 ## How it connects
 
@@ -46,20 +46,20 @@ npm install
 npm run dev                  # http://localhost:3000
 ```
 
-| Variable | Description |
-| --- | --- |
-| `RICHBAKE_API_URL` | RichBake API base URL including `/api/v1`. Server-only. |
+| Variable                | Description                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `RICHBAKE_API_URL`      | RichBake API base URL including `/api/v1`. Server-only.                                                      |
 | `SESSION_COOKIE_SECURE` | Defaults to `true` in production. Set `false` only to test a production build over plain `http://localhost`. |
 
 ## Scripts
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Development server |
-| `npm run build` / `npm start` | Production build / server |
-| `npm run typecheck` | TypeScript |
-| `npm run lint` | ESLint |
-| `npm run format` / `format:check` | Prettier |
+| Command                           | Purpose                   |
+| --------------------------------- | ------------------------- |
+| `npm run dev`                     | Development server        |
+| `npm run build` / `npm start`     | Production build / server |
+| `npm run typecheck`               | TypeScript                |
+| `npm run lint`                    | ESLint                    |
+| `npm run format` / `format:check` | Prettier                  |
 
 Husky runs lint-staged on commit and format, lint and typecheck before push.
 
@@ -73,6 +73,17 @@ browser only talks to the portal's own origin.
 All portal traffic reaches the API from the portal server, so the API's per-IP limits (5 sign-in
 attempts and 1500 requests per 15 minutes) are shared by everyone using the portal. That is ample
 for one administrator.
+
+## Troubleshooting a deployment
+
+Open `https://<your-portal>/api/health`. It reports whether `RICHBAKE_API_URL` is valid and whether
+the API answers from the portal's server (no secrets are shown).
+
+| Message on the login page                                    | Cause and fix                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "The portal is not set up correctly: RICHBAKE_API_URL …"     | The variable is missing or malformed. In Vercel → Settings → Environment Variables, the **name** is `RICHBAKE_API_URL` and the **value** is only the URL, e.g. `https://richbakegobackend.pxxlspace.cv/api/v1`. Enable it for **Production**, then **Redeploy** — saved variables only apply to new deployments. |
+| "The RichBake server could not be reached" / "took too long" | The portal server could not connect to the API. Check `/api/health` and the Vercel function logs (lines start with `[richbake-admin]` and include the network error).                                                                                                                                            |
+| "Too many sign-in attempts … try again in m:ss"              | The API's limit of 5 sign-in attempts per 15 minutes was reached. The form unlocks when the countdown ends.                                                                                                                                                                                                      |
 
 ## Project structure
 

@@ -12,7 +12,9 @@ export class ApiError extends Error {
     public status: number,
     public code: string,
     message: string,
-    public details?: unknown
+    public details?: unknown,
+    /** Seconds until the API's rate limit allows another attempt. */
+    public retryAfter?: number
   ) {
     super(message);
     this.name = "ApiError";
@@ -184,13 +186,15 @@ export async function sessionRequest<T>(
   const payload = (await response.json().catch(() => null)) as {
     success?: boolean;
     data?: T;
-    error?: { code: string; message: string };
+    error?: { code: string; message: string; retryAfter?: number };
   } | null;
   if (response.ok && payload?.success) return payload.data as T;
   throw new ApiError(
     response.status,
     payload?.error?.code ?? "UNKNOWN_ERROR",
-    payload?.error?.message ?? "Something went wrong. Try again."
+    payload?.error?.message ?? "Something went wrong. Try again.",
+    undefined,
+    payload?.error?.retryAfter ?? (Number(response.headers.get("retry-after")) || undefined)
   );
 }
 
