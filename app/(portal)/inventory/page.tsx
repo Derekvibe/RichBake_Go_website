@@ -30,10 +30,10 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { errorMessage } from "@/lib/api/client";
-import { useLowStock, useWarehouse } from "@/lib/api/queries";
+import { useLowStock, useStockOverview, useWarehouse } from "@/lib/api/queries";
 import { formatNumber } from "@/lib/format";
 
-const TABS = ["warehouse", "low", "movements"] as const;
+const TABS = ["warehouse", "by-rep", "low", "movements"] as const;
 
 function InventoryView() {
   const params = useSearchParams();
@@ -104,6 +104,7 @@ function InventoryView() {
       >
         <TabsList>
           <TabsTrigger value="warehouse">Warehouse</TabsTrigger>
+          <TabsTrigger value="by-rep">Stock by rep</TabsTrigger>
           <TabsTrigger value="low">Low stock</TabsTrigger>
           <TabsTrigger value="movements">Movements</TabsTrigger>
         </TabsList>
@@ -172,6 +173,15 @@ function InventoryView() {
                 </TableBodyState>
               </TableBody>
             </Table>
+          </Panel>
+        </TabsContent>
+
+        <TabsContent value="by-rep">
+          <Panel
+            title="Where all stock is"
+            description="Units in the warehouse and with each sales rep. Reps only ever see their own numbers."
+          >
+            <StockByRep />
           </Panel>
         </TabsContent>
 
@@ -246,6 +256,103 @@ function InventoryView() {
 
       <StockActionDialog action={action} onClose={() => setAction(null)} />
     </>
+  );
+}
+
+/** Product × (warehouse, each rep) table, with totals. Scrolls sideways when there are many reps. */
+function StockByRep() {
+  const overview = useStockOverview();
+  const reps = overview.data?.reps ?? [];
+  const items = overview.data?.items ?? [];
+  const columns = reps.length + 4;
+  const repTotals = reps.map((rep) =>
+    items.reduce((sum, item) => sum + (item.byRep[rep.id] ?? 0), 0)
+  );
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="sticky left-0 z-10 bg-card">Product</TableHead>
+          <TableHead className="text-right">Warehouse</TableHead>
+          {reps.map((rep) => (
+            <TableHead key={rep.id} className="text-right">
+              <Link href={`/reps/${rep.id}`} className="hover:text-primary">
+                {rep.name}
+              </Link>
+              <span className="block text-[11px] font-normal text-muted-foreground">
+                {rep.repCode}
+                {rep.isActive ? "" : " · switched off"}
+              </span>
+            </TableHead>
+          ))}
+          <TableHead className="text-right">With reps</TableHead>
+          <TableHead className="text-right">Total</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableBodyState
+          columns={columns}
+          isLoading={overview.isPending}
+          error={overview.error}
+          onRetry={() => overview.refetch()}
+          isEmpty={!items.length}
+          empty={{
+            title: "No products yet",
+            message: "Add products and restock the warehouse first.",
+          }}
+        >
+          {items.map((item) => (
+            <TableRow key={item.productId}>
+              <TableCell className="sticky left-0 z-10 bg-card font-medium">
+                {item.name}
+                {item.isActive ? null : (
+                  <span className="block text-xs text-muted-foreground">Switched off</span>
+                )}
+              </TableCell>
+              <TableCell className="text-right">
+                {item.warehouse <= item.lowStockThreshold ? (
+                  <Pill tone={item.warehouse === 0 ? "danger" : "warning"}>
+                    {formatNumber(item.warehouse)}
+                  </Pill>
+                ) : (
+                  <span className="font-semibold">{formatNumber(item.warehouse)}</span>
+                )}
+              </TableCell>
+              {reps.map((rep) => (
+                <TableCell key={rep.id} className="text-right">
+                  {item.byRep[rep.id] ? (
+                    formatNumber(item.byRep[rep.id])
+                  ) : (
+                    <span className="text-muted-foreground">–</span>
+                  )}
+                </TableCell>
+              ))}
+              <TableCell className="text-right">{formatNumber(item.withReps)}</TableCell>
+              <TableCell className="text-right font-bold">{formatNumber(item.total)}</TableCell>
+            </TableRow>
+          ))}
+          {items.length ? (
+            <TableRow className="bg-muted/40 font-semibold">
+              <TableCell className="sticky left-0 z-10 bg-muted">Total</TableCell>
+              <TableCell className="text-right">
+                {formatNumber(items.reduce((sum, item) => sum + item.warehouse, 0))}
+              </TableCell>
+              {repTotals.map((total, index) => (
+                <TableCell key={reps[index].id} className="text-right">
+                  {formatNumber(total)}
+                </TableCell>
+              ))}
+              <TableCell className="text-right">
+                {formatNumber(items.reduce((sum, item) => sum + item.withReps, 0))}
+              </TableCell>
+              <TableCell className="text-right">
+                {formatNumber(items.reduce((sum, item) => sum + item.total, 0))}
+              </TableCell>
+            </TableRow>
+          ) : null}
+        </TableBodyState>
+      </TableBody>
+    </Table>
   );
 }
 

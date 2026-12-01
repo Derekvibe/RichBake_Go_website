@@ -101,7 +101,9 @@ export function TableBodyState({
         <TableCell colSpan={columns} className="p-0">
           {error ? (
             <ErrorState
-              message={error instanceof Error ? error.message : "Unexpected error"}
+              message={
+                error instanceof Error ? error.message : "Something went wrong. Please try again."
+              }
               onRetry={onRetry}
             />
           ) : (

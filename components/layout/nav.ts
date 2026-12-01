@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bell,
   BookOpenCheck,
+  ClipboardList,
   LayoutDashboard,
   Package,
   ReceiptText,
@@ -30,6 +31,7 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
     items: [
       { name: "Products", href: "/products", icon: Package },
       { name: "Inventory", href: "/inventory", icon: Warehouse },
+      { name: "Stock requests", href: "/stock-requests", icon: ClipboardList },
       { name: "Receipt books", href: "/receipt-books", icon: BookOpenCheck },
     ],
   },

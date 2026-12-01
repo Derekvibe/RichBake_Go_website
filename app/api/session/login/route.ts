@@ -9,7 +9,13 @@ import {
 
 export async function POST(request: NextRequest) {
   if (!isTrustedMutation(request))
-    return NextResponse.json(errorBody("FORBIDDEN", "This action was blocked for your security. Please refresh the page and try again."), { status: 403 });
+    return NextResponse.json(
+      errorBody(
+        "FORBIDDEN",
+        "This action was blocked for your security. Please refresh the page and try again."
+      ),
+      { status: 403 }
+    );
   const input = (await request.json().catch(() => null)) as {
     phone?: unknown;
     password?: unknown;

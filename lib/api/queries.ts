@@ -21,6 +21,8 @@ import type {
   RepStockSummary,
   SalesReport,
   StockMovement,
+  StockOverview,
+  StockRequest,
   TopCustomers,
   TopProducts,
   WarehouseRow,
@@ -39,6 +41,7 @@ export type Domain =
   | "customers"
   | "products"
   | "stock"
+  | "stockRequests"
   | "receiptBooks"
   | "reports"
   | "notifications";
@@ -187,6 +190,29 @@ export const useWarehouse = () =>
   useQuery({
     queryKey: ["stock", "warehouse"],
     queryFn: () => apiGet<WarehouseRow[]>("/stock/warehouse"),
+  });
+
+export const useStockOverview = () =>
+  useQuery({
+    queryKey: ["stock", "overview"],
+    queryFn: () => apiGet<StockOverview>("/stock/overview"),
+    refetchInterval: LIVE_REFRESH_MS,
+  });
+
+export const useStockRequests = (params: Params) =>
+  useQuery({
+    queryKey: ["stockRequests", "list", params],
+    queryFn: () => apiList<StockRequest>("/stock-requests", params),
+    placeholderData: keepPreviousData,
+    refetchInterval: LIVE_REFRESH_MS,
+  });
+
+/** Requests waiting for the admin; shown as a count in the menu. */
+export const usePendingStockRequests = () =>
+  useQuery({
+    queryKey: ["stockRequests", "pendingCount"],
+    queryFn: () => apiGet<{ count: number }>("/stock-requests/pending-count"),
+    refetchInterval: LIVE_REFRESH_MS,
   });
 
 export const useLowStock = () =>

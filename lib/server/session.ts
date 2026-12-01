@@ -18,8 +18,11 @@ const SESSION_MAX_AGE = 7 * 24 * 60 * 60;
 /** Seconds until the refresh token expires, so the cookies end exactly when the sign-in does. */
 function secondsUntilExpiry(refreshToken: string) {
   try {
-    const payload = JSON.parse(Buffer.from(refreshToken.split(".")[1] ?? "", "base64url").toString("utf8")) as { exp?: number };
-    if (typeof payload.exp === "number") return Math.max(0, Math.min(SESSION_MAX_AGE, Math.floor(payload.exp - Date.now() / 1000)));
+    const payload = JSON.parse(
+      Buffer.from(refreshToken.split(".")[1] ?? "", "base64url").toString("utf8")
+    ) as { exp?: number };
+    if (typeof payload.exp === "number")
+      return Math.max(0, Math.min(SESSION_MAX_AGE, Math.floor(payload.exp - Date.now() / 1000)));
   } catch {
     // Not a readable token; fall back to the standard limit.
   }

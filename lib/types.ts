@@ -258,6 +258,34 @@ export type NotificationPreferences = Record<
   | "receiptBookLow"
   | "dailySummary"
   | "newOrder"
-  | "accountAlerts",
+  | "accountAlerts"
+  | "stockRequests",
   boolean
 >;
+
+/** Where all stock is. `byRep` maps a rep id to the units that rep holds. */
+export type StockOverview = {
+  reps: { id: string; name: string; repCode?: string; isActive: boolean }[];
+  items: {
+    productId: string;
+    name: string;
+    isActive: boolean;
+    lowStockThreshold: number;
+    warehouse: number;
+    byRep: Record<string, number>;
+    withReps: number;
+    total: number;
+  }[];
+};
+
+export type StockRequest = {
+  id: string;
+  status: "PENDING" | "FULFILLED" | "DECLINED" | "WITHDRAWN";
+  note?: string;
+  responseNote?: string;
+  createdAt: string;
+  handledAt?: string;
+  rep: { id: string; name?: string; repCode?: string } | null;
+  handledBy: { id: string; name?: string } | null;
+  items: { productId: string; name: string; quantity: number; issuedQuantity?: number }[];
+};

@@ -118,7 +118,8 @@ export function StockActionDialog({
     () => {
       const items = parsed.map((line) => ({ productId: line.productId, quantity: line.value }));
       const text = note.trim() || undefined;
-      if (action === "restock") return apiSend("POST", "/stock/restock", { clientId, items, note: text });
+      if (action === "restock")
+        return apiSend("POST", "/stock/restock", { clientId, items, note: text });
       if (action === "issue")
         return apiSend("POST", "/stock/issue", { clientId, repId, items, note: text });
       if (action === "return")

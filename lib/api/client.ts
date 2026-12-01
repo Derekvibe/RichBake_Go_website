@@ -96,7 +96,11 @@ async function send(
             : JSON.stringify(options.body),
     });
   } catch {
-    throw new ApiError(0, "NETWORK_ERROR", "You're not connected to the internet. Please check your connection and try again.");
+    throw new ApiError(
+      0,
+      "NETWORK_ERROR",
+      "You're not connected to the internet. Please check your connection and try again."
+    );
   }
 
   const payload = (await response.json().catch(() => null)) as {
@@ -181,7 +185,11 @@ export async function sessionRequest<T>(
       body: JSON.stringify(body ?? {}),
     });
   } catch {
-    throw new ApiError(0, "NETWORK_ERROR", "You're not connected to the internet. Please check your connection and try again.");
+    throw new ApiError(
+      0,
+      "NETWORK_ERROR",
+      "You're not connected to the internet. Please check your connection and try again."
+    );
   }
   const payload = (await response.json().catch(() => null)) as {
     success?: boolean;

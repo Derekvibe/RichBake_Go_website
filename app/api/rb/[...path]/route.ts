@@ -22,7 +22,9 @@ const ALLOWED: Array<{ methods: string[]; pattern: RegExp }> = [
   { methods: ["GET", "POST"], pattern: /^products$/ },
   { methods: ["GET", "PATCH"], pattern: /^products\/[a-f\d]{24}$/i },
   { methods: ["PATCH"], pattern: /^products\/[a-f\d]{24}\/status$/i },
-  { methods: ["GET"], pattern: /^stock\/(warehouse|low|movements)$/ },
+  { methods: ["GET"], pattern: /^stock\/(warehouse|low|movements|overview)$/ },
+  { methods: ["GET"], pattern: /^stock-requests(\/pending-count)?$/ },
+  { methods: ["POST"], pattern: /^stock-requests\/[a-f\d]{24}\/(fulfil|decline)$/i },
   { methods: ["GET"], pattern: /^stock\/reps\/[a-f\d]{24}$/i },
   { methods: ["POST"], pattern: /^stock\/(restock|issue|return|adjust)$/ },
   { methods: ["GET"], pattern: /^customers$/ },
@@ -53,10 +55,19 @@ async function forward(request: NextRequest, context: Context) {
   const path = (await context.params).path.join("/");
   const method = request.method;
   if (!ALLOWED.some((rule) => rule.methods.includes(method) && rule.pattern.test(path))) {
-    return NextResponse.json(errorBody("NOT_FOUND", "This page or action is not available. Please refresh and try again."), { status: 404 });
+    return NextResponse.json(
+      errorBody("NOT_FOUND", "This page or action is not available. Please refresh and try again."),
+      { status: 404 }
+    );
   }
   if (method !== "GET" && !isTrustedMutation(request)) {
-    return NextResponse.json(errorBody("FORBIDDEN", "This action was blocked for your security. Please refresh the page and try again."), { status: 403 });
+    return NextResponse.json(
+      errorBody(
+        "FORBIDDEN",
+        "This action was blocked for your security. Please refresh the page and try again."
+      ),
+      { status: 403 }
+    );
   }
   const token = request.cookies.get(ACCESS_COOKIE)?.value;
   if (!token)

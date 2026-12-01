@@ -13,7 +13,13 @@ import {
  */
 export async function POST(request: NextRequest) {
   if (!isTrustedMutation(request))
-    return NextResponse.json(errorBody("FORBIDDEN", "This action was blocked for your security. Please refresh the page and try again."), { status: 403 });
+    return NextResponse.json(
+      errorBody(
+        "FORBIDDEN",
+        "This action was blocked for your security. Please refresh the page and try again."
+      ),
+      { status: 403 }
+    );
   const token = request.cookies.get(ACCESS_COOKIE)?.value;
   if (!token)
     return NextResponse.json(errorBody("UNAUTHENTICATED", "Login required"), { status: 401 });

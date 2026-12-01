@@ -11,7 +11,13 @@ import {
 /** Ends this browser's session on the RichBake API (other devices stay signed in). */
 export async function POST(request: NextRequest) {
   if (!isTrustedMutation(request))
-    return NextResponse.json(errorBody("FORBIDDEN", "This action was blocked for your security. Please refresh the page and try again."), { status: 403 });
+    return NextResponse.json(
+      errorBody(
+        "FORBIDDEN",
+        "This action was blocked for your security. Please refresh the page and try again."
+      ),
+      { status: 403 }
+    );
   let accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
 

@@ -4,6 +4,7 @@ import { KeyRound, LogOut, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { usePendingStockRequests } from "@/lib/api/queries";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { isActivePath, NAV_SECTIONS } from "./nav";
@@ -12,6 +13,8 @@ import { useSession } from "./session";
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
   const { me, signOut } = useSession();
+  const pendingRequests = usePendingStockRequests();
+  const waiting = pendingRequests.data?.count ?? 0;
   const closeOnMobile = () => {
     if (window.innerWidth < 1024) onClose();
   };
@@ -77,7 +80,15 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
                           )}
                         >
                           <item.icon className="size-4 shrink-0" aria-hidden />
-                          {item.name}
+                          <span className="flex-1">{item.name}</span>
+                          {item.href === "/stock-requests" && waiting ? (
+                            <span
+                              className="rounded-full bg-destructive px-2 py-0.5 text-[11px] font-bold text-white"
+                              aria-label={`${waiting} waiting`}
+                            >
+                              {waiting}
+                            </span>
+                          ) : null}
                         </Link>
                       </li>
                     );
