@@ -140,6 +140,7 @@ export function RepFormDialog({
             {(props) => (
               <Input
                 {...props}
+                placeholder="e.g. Chinedu Okafor"
                 value={form.name}
                 onChange={set("name")}
                 maxLength={100}
@@ -151,6 +152,7 @@ export function RepFormDialog({
             {(props) => (
               <Input
                 {...props}
+                placeholder="e.g. 0801 234 5678"
                 type="tel"
                 value={form.phone}
                 onChange={set("phone")}
@@ -173,6 +175,7 @@ export function RepFormDialog({
             {(props) => (
               <Input
                 {...props}
+                placeholder="e.g. LND 123 AB"
                 value={form.vehicleReg}
                 onChange={set("vehicleReg")}
                 maxLength={30}
@@ -183,6 +186,7 @@ export function RepFormDialog({
             {(props) => (
               <Input
                 {...props}
+                placeholder="e.g. Musa Bello"
                 value={form.driverName}
                 onChange={set("driverName")}
                 maxLength={100}
@@ -199,6 +203,7 @@ export function RepFormDialog({
               {(props) => (
                 <Input
                   {...props}
+                  placeholder="Leave blank to create one automatically"
                   value={form.temporaryPassword}
                   onChange={set("temporaryPassword")}
                   autoComplete="off"
@@ -343,6 +348,7 @@ export function ResetPasswordDialog({
               <div className="flex gap-2">
                 <Input
                   {...props}
+                  placeholder="At least 8 characters, with a letter and a number"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   autoComplete="off"

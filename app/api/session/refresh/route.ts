@@ -14,10 +14,10 @@ import {
  */
 export async function POST(request: NextRequest) {
   if (!isTrustedMutation(request))
-    return NextResponse.json(errorBody("FORBIDDEN", "Request rejected"), { status: 403 });
+    return NextResponse.json(errorBody("FORBIDDEN", "This action was blocked for your security. Please refresh the page and try again."), { status: 403 });
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
   if (!refreshToken) {
-    const response = NextResponse.json(errorBody("INVALID_REFRESH_TOKEN", "Please sign in again"), {
+    const response = NextResponse.json(errorBody("SESSION_EXPIRED", "Your sign-in has expired. Please sign in again."), {
       status: 401,
     });
     clearSessionCookies(response);

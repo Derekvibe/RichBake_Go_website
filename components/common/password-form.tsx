@@ -51,6 +51,7 @@ export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
         {(props) => (
           <Input
             {...props}
+            placeholder="Enter your current password"
             type="password"
             autoComplete="current-password"
             value={current}
@@ -66,6 +67,7 @@ export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
         {(props) => (
           <Input
             {...props}
+            placeholder="At least 8 characters, with a letter and a number"
             type="password"
             autoComplete="new-password"
             value={next}
@@ -77,6 +79,7 @@ export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
         {(props) => (
           <Input
             {...props}
+            placeholder="Type the new password again"
             type="password"
             autoComplete="new-password"
             value={confirm}

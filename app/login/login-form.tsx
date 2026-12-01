@@ -9,8 +9,8 @@ import { Input } from "@/components/ui/input";
 import { ApiError, errorMessage, sessionRequest } from "@/lib/api/client";
 
 const REASONS: Record<string, string> = {
-  expired: "Your session has ended. Please sign in again.",
-  inactive: "This account has been deactivated.",
+  expired: "For your security, you are signed out 7 days after signing in. Please sign in again.",
+  inactive: "This account has been switched off. Please contact the business owner.",
   signedOut: "You have signed out.",
 };
 
@@ -128,6 +128,7 @@ export function LoginForm() {
           <div className="relative">
             <Input
               {...props}
+              placeholder="Enter your password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               value={password}

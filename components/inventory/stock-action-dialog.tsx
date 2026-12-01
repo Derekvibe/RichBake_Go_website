@@ -59,6 +59,9 @@ export function StockActionDialog({
   const [repId, setRepId] = useState(presetRepId ?? "");
   const [lines, setLines] = useState<Line[]>([{ key: 1, productId: "", quantity: "" }]);
   const [note, setNote] = useState("");
+  // One id per opened dialog: if a submission is sent twice (slow network, double click), the
+  // server applies it only once.
+  const [clientId] = useState(() => crypto.randomUUID());
   const [submitted, setSubmitted] = useState(false);
   const [shortfall, setShortfall] = useState<
     { name: string; requested: number; available: number }[]
@@ -115,11 +118,13 @@ export function StockActionDialog({
     () => {
       const items = parsed.map((line) => ({ productId: line.productId, quantity: line.value }));
       const text = note.trim() || undefined;
-      if (action === "restock") return apiSend("POST", "/stock/restock", { items, note: text });
-      if (action === "issue") return apiSend("POST", "/stock/issue", { repId, items, note: text });
+      if (action === "restock") return apiSend("POST", "/stock/restock", { clientId, items, note: text });
+      if (action === "issue")
+        return apiSend("POST", "/stock/issue", { clientId, repId, items, note: text });
       if (action === "return")
-        return apiSend("POST", "/stock/return", { repId, items, note: text });
+        return apiSend("POST", "/stock/return", { clientId, repId, items, note: text });
       return apiSend("POST", "/stock/adjust", {
+        clientId,
         items: items.map((item) => ({ ...item, ...(repId ? { repId } : {}) })),
         reason: note.trim(),
       });

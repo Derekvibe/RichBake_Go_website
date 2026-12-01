@@ -282,6 +282,7 @@ function ProductDialog({
             {(props) => (
               <Input
                 {...props}
+                placeholder="e.g. Sweet Bread"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 maxLength={100}
@@ -296,7 +297,7 @@ function ProductDialog({
                 inputMode="decimal"
                 value={price}
                 onChange={(event) => setPrice(event.target.value)}
-                placeholder="1500"
+                placeholder="e.g. 1500"
               />
             )}
           </Field>
@@ -304,6 +305,7 @@ function ProductDialog({
             {(props) => (
               <Input
                 {...props}
+                placeholder="e.g. 10"
                 inputMode="numeric"
                 value={threshold}
                 onChange={(event) => setThreshold(event.target.value)}

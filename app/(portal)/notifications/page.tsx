@@ -17,8 +17,8 @@ import { formatDateTime, formatRelative } from "@/lib/format";
 import type { AppNotification, NotificationPreferences } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-/** `newOrder` exists in the preferences but the API never sends it, so it is not offered. */
 const PREFERENCES: { key: keyof NotificationPreferences; label: string; hint: string }[] = [
+  { key: "newOrder", label: "New orders", hint: "Every order a rep takes (off by default; can be frequent)" },
   { key: "dailySummary", label: "Daily summary", hint: "Sales totals at 21:00 every day" },
   { key: "lowStock", label: "Low stock", hint: "Warehouse products at or below their alert level" },
   { key: "orderCancelled", label: "Order cancellations", hint: "When a rep cancels an order" },

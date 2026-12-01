@@ -53,10 +53,10 @@ async function forward(request: NextRequest, context: Context) {
   const path = (await context.params).path.join("/");
   const method = request.method;
   if (!ALLOWED.some((rule) => rule.methods.includes(method) && rule.pattern.test(path))) {
-    return NextResponse.json(errorBody("NOT_FOUND", "Route not found"), { status: 404 });
+    return NextResponse.json(errorBody("NOT_FOUND", "This page or action is not available. Please refresh and try again."), { status: 404 });
   }
   if (method !== "GET" && !isTrustedMutation(request)) {
-    return NextResponse.json(errorBody("FORBIDDEN", "Request rejected"), { status: 403 });
+    return NextResponse.json(errorBody("FORBIDDEN", "This action was blocked for your security. Please refresh the page and try again."), { status: 403 });
   }
   const token = request.cookies.get(ACCESS_COOKIE)?.value;
   if (!token)

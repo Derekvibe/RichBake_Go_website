@@ -12,7 +12,19 @@ export const REFRESH_COOKIE = "rb_rt";
 export const SESSION_HINT_COOKIE = "rb_session";
 
 const ACCESS_MAX_AGE = 15 * 60;
-const REFRESH_MAX_AGE = 30 * 24 * 60 * 60;
+/** A sign-in lasts 7 days from signing in; the server sets the exact end inside the refresh token. */
+const SESSION_MAX_AGE = 7 * 24 * 60 * 60;
+
+/** Seconds until the refresh token expires, so the cookies end exactly when the sign-in does. */
+function secondsUntilExpiry(refreshToken: string) {
+  try {
+    const payload = JSON.parse(Buffer.from(refreshToken.split(".")[1] ?? "", "base64url").toString("utf8")) as { exp?: number };
+    if (typeof payload.exp === "number") return Math.max(0, Math.min(SESSION_MAX_AGE, Math.floor(payload.exp - Date.now() / 1000)));
+  } catch {
+    // Not a readable token; fall back to the standard limit.
+  }
+  return SESSION_MAX_AGE;
+}
 
 export type BackendConfig = { ok: true; url: string } | { ok: false; problem: string };
 
@@ -60,13 +72,14 @@ export type TokenPair = { accessToken: string; refreshToken: string };
 
 export function setSessionCookies(response: NextResponse, tokens: TokenPair) {
   const base = { httpOnly: true, secure: secureCookies(), sameSite: "strict" as const, path: "/" };
+  const sessionMaxAge = secondsUntilExpiry(tokens.refreshToken);
   response.cookies.set(ACCESS_COOKIE, tokens.accessToken, { ...base, maxAge: ACCESS_MAX_AGE });
   response.cookies.set(REFRESH_COOKIE, tokens.refreshToken, {
     ...base,
-    maxAge: REFRESH_MAX_AGE,
+    maxAge: sessionMaxAge,
     path: "/api/session",
   });
-  response.cookies.set(SESSION_HINT_COOKIE, "1", { ...base, maxAge: REFRESH_MAX_AGE });
+  response.cookies.set(SESSION_HINT_COOKIE, "1", { ...base, maxAge: sessionMaxAge });
 }
 
 export function clearSessionCookies(response: NextResponse) {
@@ -115,7 +128,8 @@ export async function callBackend(
         status: 500,
         body: errorBody(
           "PORTAL_MISCONFIGURED",
-          `The portal is not set up correctly: ${config.problem}. Fix it in the hosting settings (Environment Variables) and redeploy.`
+          // The exact cause is in the hosting logs (logged above) for whoever maintains the site.
+          "The website can't reach the RichBake server because of a setup problem. Please contact the person who maintains the website."
         ),
       },
     };
@@ -141,8 +155,8 @@ export async function callBackend(
         body: errorBody(
           "BACKEND_UNAVAILABLE",
           timedOut
-            ? "The RichBake server took too long to respond. Try again shortly."
-            : "The RichBake server could not be reached. Try again shortly."
+            ? "The RichBake server is taking too long to answer. Please try again in a moment."
+            : "The RichBake server can't be reached right now. Please try again in a moment."
         ),
       },
     };
@@ -156,7 +170,7 @@ export function unexpectedResponse(status: number): BackendResult {
     status: 502,
     body: errorBody(
       "BACKEND_BAD_RESPONSE",
-      `The RichBake server gave an unexpected answer (HTTP ${status}). Check that RICHBAKE_API_URL points to the API and ends with /api/v1.`
+      "The RichBake server gave an unexpected answer. Please try again in a moment, or contact the person who maintains the website if it keeps happening."
     ),
   };
 }

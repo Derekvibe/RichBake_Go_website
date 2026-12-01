@@ -96,7 +96,7 @@ async function send(
             : JSON.stringify(options.body),
     });
   } catch {
-    throw new ApiError(0, "NETWORK_ERROR", "Check your internet connection and try again.");
+    throw new ApiError(0, "NETWORK_ERROR", "You're not connected to the internet. Please check your connection and try again.");
   }
 
   const payload = (await response.json().catch(() => null)) as {
@@ -181,7 +181,7 @@ export async function sessionRequest<T>(
       body: JSON.stringify(body ?? {}),
     });
   } catch {
-    throw new ApiError(0, "NETWORK_ERROR", "Check your internet connection and try again.");
+    throw new ApiError(0, "NETWORK_ERROR", "You're not connected to the internet. Please check your connection and try again.");
   }
   const payload = (await response.json().catch(() => null)) as {
     success?: boolean;
@@ -198,7 +198,7 @@ export async function sessionRequest<T>(
   );
 }
 
-export function errorMessage(error: unknown, fallback = "Something went wrong. Try again.") {
+export function errorMessage(error: unknown, fallback = "Something went wrong. Please try again.") {
   if (error instanceof ApiError) return error.message;
   return fallback;
 }
